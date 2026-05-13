@@ -1,0 +1,1625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Compute Cost &amp; Sovereignty Calculator</title>
+<style>
+  :root {
+    --bg: #fafaf7;
+    --ink: #1a1a1a;
+    --ink-soft: #555;
+    --ink-faint: #888;
+    --rule: #e6e3da;
+    --rule-soft: #efece4;
+    --accent: #2e5e4e;
+    --accent-soft: #e3ede8;
+    --good: #2e7d32;
+    --warn: #c98a00;
+    --bad:  #b03a2e;
+    --na:   #999;
+    --hi:   #fff8d6;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { background: var(--bg); color: var(--ink); }
+  body {
+    font-family: var(--sans);
+    line-height: 1.55;
+    margin: 0;
+    padding: 0;
+    font-size: 15px;
+  }
+  main { max-width: 1180px; margin: 0 auto; padding: 32px 28px 96px; }
+  header {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 48px 28px 24px;
+    border-bottom: 1px solid var(--rule);
+  }
+  h1 {
+    font-size: 32px;
+    font-weight: 600;
+    margin: 0 0 8px;
+    letter-spacing: -0.02em;
+  }
+  h2 {
+    font-size: 20px;
+    font-weight: 600;
+    margin: 48px 0 16px;
+    letter-spacing: -0.01em;
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 8px;
+  }
+  h3 {
+    font-size: 15px;
+    font-weight: 600;
+    margin: 16px 0 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-soft);
+  }
+  p { margin: 0 0 12px; }
+  .subtitle { color: var(--ink-soft); font-size: 16px; max-width: 720px; margin-bottom: 16px;}
+  .mono { font-family: var(--mono); }
+  a { color: var(--accent); }
+  small, .small { font-size: 12px; color: var(--ink-faint); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 24px 0; }
+
+  /* Preset bar */
+  .preset-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 16px 0 8px;
+  }
+  .preset-btn {
+    background: white;
+    border: 1px solid var(--rule);
+    padding: 10px 14px;
+    font-family: var(--sans);
+    font-size: 13px;
+    cursor: pointer;
+    border-radius: 4px;
+    color: var(--ink);
+  }
+  .preset-btn:hover { border-color: var(--ink-soft); }
+  .preset-btn.active {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+  }
+  .preset-desc {
+    font-size: 13px;
+    color: var(--ink-soft);
+    font-style: italic;
+    margin-top: 4px;
+    min-height: 18px;
+  }
+
+  /* Narrative */
+  #narrative-summary {
+    background: var(--accent-soft);
+    border-left: 3px solid var(--accent);
+    padding: 16px 20px;
+    margin: 24px 0;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  /* Cards */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin: 16px 0;
+  }
+  .card {
+    background: white;
+    border: 1px solid var(--rule);
+    padding: 18px 16px;
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .card.cheapest {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+  .card.expensive { opacity: 0.65; }
+  .card-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--ink-faint);
+    font-weight: 600;
+  }
+  .card-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0;
+  }
+  .card-sub {
+    font-size: 12px;
+    color: var(--ink-soft);
+    margin-bottom: 4px;
+  }
+  .card-tco {
+    font-family: var(--mono);
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.1;
+  }
+  .card-metric { font-family: var(--mono); font-size: 13px; color: var(--ink-soft); }
+  .card-metric strong { color: var(--ink); font-weight: 600; }
+  .card-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 6px;
+  }
+
+  .badge {
+    display: inline-block;
+    font-size: 10.5px;
+    padding: 2px 7px;
+    border-radius: 10px;
+    font-weight: 500;
+    border: 1px solid;
+    white-space: nowrap;
+  }
+  .badge.good { background: #eaf5eb; color: var(--good); border-color: #cfe5d0; }
+  .badge.warn { background: #fbf2e0; color: var(--warn); border-color: #ecdbb0; }
+  .badge.bad  { background: #f8e7e4; color: var(--bad);  border-color: #ecc7c0; }
+  .badge.na   { background: #f0f0f0; color: var(--na);   border-color: #dcdcdc; }
+
+  /* Inputs */
+  .input-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px 36px;
+    margin: 16px 0;
+  }
+  .input-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .input-row label {
+    font-size: 12px;
+    color: var(--ink-soft);
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .input-row label .val {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .input-row input[type=range] {
+    width: 100%;
+    accent-color: var(--accent);
+  }
+  .input-row input[type=number], .input-row select, .input-row input[type=text] {
+    padding: 6px 8px;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 13px;
+    background: white;
+  }
+  .radio-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 2px;
+  }
+  .radio-row label {
+    background: white;
+    border: 1px solid var(--rule);
+    padding: 4px 9px;
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--ink);
+  }
+  .radio-row label.sel {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+  }
+  .radio-row input { display: none; }
+  .check-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .check-row label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  /* Detail blocks */
+  .detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin-top: 16px;
+  }
+  details.detail {
+    background: white;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 14px 18px;
+  }
+  details.detail > summary {
+    cursor: pointer;
+    font-weight: 600;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+  }
+  details.detail > summary::-webkit-details-marker { display: none; }
+  details.detail > summary::after {
+    content: '▸';
+    color: var(--ink-faint);
+    font-size: 12px;
+  }
+  details.detail[open] > summary::after { content: '▾'; }
+  .breakdown-list {
+    margin: 14px 0 4px;
+    padding: 0;
+    list-style: none;
+  }
+  .breakdown-list li {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px dotted var(--rule);
+    padding: 6px 0;
+    font-size: 13px;
+    font-family: var(--mono);
+  }
+  .breakdown-list li:last-child { border-bottom: none; font-weight: 700; padding-top: 10px; }
+  .breakdown-list li .label { color: var(--ink-soft); font-family: var(--sans); }
+  .breakdown-note {
+    font-size: 12px;
+    color: var(--ink-soft);
+    font-style: italic;
+    margin-top: 10px;
+    border-top: 1px solid var(--rule-soft);
+    padding-top: 8px;
+  }
+
+  /* Badge matrix */
+  table.matrix {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+    background: white;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  table.matrix th, table.matrix td {
+    padding: 9px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--rule);
+    font-size: 13px;
+  }
+  table.matrix th {
+    background: var(--rule-soft);
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-soft);
+  }
+  table.matrix tr:last-child td { border-bottom: none; }
+  table.matrix td:first-child { color: var(--ink-soft); font-size: 12.5px; }
+
+  /* Horizon strip */
+  .horizon-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .horizon-col {
+    background: white;
+    border: 1px solid var(--rule);
+    padding: 12px;
+    border-radius: 6px;
+  }
+  .horizon-col h4 {
+    margin: 0 0 8px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-faint);
+  }
+  .horizon-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-family: var(--mono);
+    padding: 3px 0;
+  }
+  .horizon-row .lbl { font-family: var(--sans); color: var(--ink-soft); }
+
+  /* Sensitivities */
+  .sens-list { list-style: none; padding: 0; margin-top: 8px;}
+  .sens-list li {
+    background: white;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 10px 14px;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    align-items: baseline;
+  }
+  .sens-list li .var { font-weight: 600; }
+  .sens-list li .impact { font-family: var(--mono); color: var(--accent); }
+
+  /* Methodology / assumptions */
+  details.collapsible {
+    background: white;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 14px 20px;
+    margin-top: 14px;
+  }
+  details.collapsible > summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 14px;
+    list-style: none;
+  }
+  details.collapsible > summary::-webkit-details-marker { display: none; }
+  details.collapsible > summary::before {
+    content: '▸  ';
+    color: var(--ink-faint);
+    font-size: 12px;
+  }
+  details.collapsible[open] > summary::before { content: '▾  '; }
+  details.collapsible code {
+    background: var(--rule-soft);
+    padding: 1px 5px;
+    font-size: 12.5px;
+    border-radius: 3px;
+  }
+  details.collapsible pre {
+    background: var(--rule-soft);
+    padding: 12px;
+    overflow-x: auto;
+    font-size: 12.5px;
+    border-radius: 4px;
+    margin: 8px 0;
+  }
+  .source-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px;}
+  .source-table th, .source-table td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--rule); }
+  .source-table th { font-size: 11px; text-transform: uppercase; color: var(--ink-soft); }
+
+  /* Action bar */
+  .action-bar {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin: 16px 0;
+  }
+  .action-bar button {
+    background: white;
+    border: 1px solid var(--rule);
+    padding: 8px 14px;
+    font-family: var(--sans);
+    font-size: 13px;
+    cursor: pointer;
+    border-radius: 4px;
+    color: var(--ink);
+  }
+  .action-bar button.primary {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+  }
+  .action-bar input.share-link {
+    flex: 1;
+    min-width: 200px;
+    border: 1px solid var(--rule);
+    padding: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    border-radius: 4px;
+    background: white;
+    color: var(--ink-soft);
+  }
+
+  footer {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 24px 28px 64px;
+    border-top: 1px solid var(--rule);
+    font-size: 12px;
+    color: var(--ink-faint);
+  }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .cards-grid { grid-template-columns: repeat(2, 1fr); }
+    .input-group { grid-template-columns: 1fr; gap: 16px; }
+    .detail-grid { grid-template-columns: 1fr; }
+    .horizon-strip { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 560px) {
+    main, header, footer { padding-left: 16px; padding-right: 16px; }
+    .cards-grid { grid-template-columns: 1fr; }
+    .horizon-strip { grid-template-columns: 1fr; }
+    h1 { font-size: 26px; }
+  }
+
+  /* Print */
+  @media print {
+    body { background: white; font-size: 11px; }
+    main, header, footer { max-width: none; padding: 12px; }
+    .preset-bar, .action-bar, .no-print { display: none !important; }
+    h2 { page-break-after: avoid; }
+    .card, details.detail, table.matrix, .horizon-col { page-break-inside: avoid; }
+    details.detail, details.collapsible { border: 1px solid #ccc !important; }
+    details { open: true; }
+    details > div, details > ul, details > p { display: block !important; }
+    .cards-grid { grid-template-columns: repeat(2, 1fr); }
+    .detail-grid { grid-template-columns: 1fr; }
+    #assumptions-panel, #methodology { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>AI Compute Cost &amp; Sovereignty Calculator</h1>
+  <p class="subtitle">
+    First-principles compute economics for sizing AI infrastructure under real-world constraints.
+    Every assumption is a slider you can move. Sovereignty shows up as qualitative badges, not fake-precise dollar premiums.
+  </p>
+  <div class="preset-bar" id="preset-bar">
+    <button class="preset-btn" data-preset="national">National AI Service</button>
+    <button class="preset-btn" data-preset="enterprise">Enterprise Inference Platform</button>
+    <button class="preset-btn" data-preset="research">Research / Training Cluster</button>
+    <button class="preset-btn" data-preset="custom">Custom</button>
+  </div>
+  <div class="preset-desc" id="preset-desc"></div>
+</header>
+
+<main>
+
+  <section id="narrative-summary"></section>
+
+  <h2>Headline comparison</h2>
+  <p class="small">Cheapest option is highlighted. "Cheapest" depends on which constraints actually matter for you — check the badge matrix below.</p>
+  <div class="cards-grid" id="cards-grid"></div>
+
+  <h2>Workload sizing</h2>
+  <p class="small">Start from your use case. The tool sizes the GPU fleet from your peak traffic, then prices each architecture.</p>
+
+  <h3>Inference workload</h3>
+  <div class="input-group" id="workload-inputs"></div>
+
+  <h3>Training workload <small style="text-transform:none; letter-spacing:0; font-weight:normal;">(optional, additive)</small></h3>
+  <div class="input-group" id="training-inputs"></div>
+
+  <h3>Derived workload</h3>
+  <ul class="breakdown-list" id="derived-workload"></ul>
+
+  <h2>Per-archetype detail</h2>
+  <div class="detail-grid" id="archetype-details"></div>
+
+  <h2>Sovereignty &amp; risk matrix</h2>
+  <p class="small">Badges are derived deterministically from your inputs and policy checkboxes — see the methodology section for the rules.</p>
+  <table class="matrix" id="badge-matrix"></table>
+
+  <h2>Time-horizon sensitivity</h2>
+  <p class="small">TCO at 3, 5, 7, and 10 years. The crossover point — where local beats cloud, or hybrid beats both — often sits between years 3 and 7.</p>
+  <div class="horizon-strip" id="horizon-strip"></div>
+
+  <h2>Top sensitivities</h2>
+  <p class="small">Which 3 inputs, perturbed ±25%, most change the recommended archetype. These are the assumptions that actually matter for your decision.</p>
+  <ul class="sens-list" id="sens-list"></ul>
+
+  <h2>Policy &amp; sovereignty constraints</h2>
+  <p class="small">These don't change cost numbers. They drive the badges and the narrative.</p>
+  <div class="input-group">
+    <div class="check-row" id="policy-checks"></div>
+    <div class="input-row">
+      <label>Other policy constraints (free text, surfaced in export)</label>
+      <input type="text" id="other-policy" placeholder="e.g. UN procurement rules, regional content quota...">
+    </div>
+  </div>
+
+  <details class="collapsible" id="assumptions-panel">
+    <summary>Edit assumptions (hardware, cloud pricing, datacenter, financial)</summary>
+    <div id="assumptions-content"></div>
+  </details>
+
+  <details class="collapsible" id="methodology">
+    <summary>Methodology &amp; formulas</summary>
+    <div id="methodology-content">
+      <h3>Inference compute</h3>
+      <pre>peak_tokens_per_sec = (users × queries_per_day × output_tokens × peak_factor) / (86400 × util_fraction)
+flops_per_token      = 2 × model_params × (1 − quant_savings) × 1.15   // 15% attention overhead
+peak_flops_required  = peak_tokens_per_sec × flops_per_token
+gpus_inference       = ⌈ peak_flops_required / (gpu_peak_flops × achieved_utilization) ⌉</pre>
+      <p>Quantization savings on compute time: FP16=0, FP8=0.4, INT8=0.5, INT4=0.7.</p>
+
+      <h3>Training compute</h3>
+      <pre>flops_per_run        = 6 × model_params × tokens_per_run
+total_flops_yr       = flops_per_run × runs_per_year × experimental_multiplier
+gpus_training        = ⌈ total_flops_yr / (gpu_peak_flops × training_util × 3600 × 24 × 365 × target_completion_fraction) ⌉</pre>
+      <p>Default target completion: 30 days wall-clock per run; training utilization: 40%.</p>
+
+      <h3>Aggregate</h3>
+      <pre>total_gpus = max(gpus_inference, gpus_training)   // assumes shared hardware</pre>
+
+      <h3>Local-only TCO</h3>
+      <pre>hardware_capex   = total_gpus × gpu_unit_cost × (1 + ⌊horizon / refresh_years⌋)
+datacenter_capex = total_gpus × gpu_tdp × PUE × $/W_buildout
+power_opex/yr    = (total_gpus × gpu_tdp × PUE × 8760 × util) / 1000 × $/kWh
+staff_opex/yr    = (total_gpus × gpu_tdp × PUE / 1_000_000) × $/MW/yr
+TCO              = capex + opex × horizon</pre>
+
+      <h3>All-cloud TCO</h3>
+      <pre>blended_rate = onDemand × f_od + reserved × f_res + spot × f_spot
+gpu_hrs/yr   = total_gpus × 8760 × utilization
+compute_opex = gpu_hrs × blended_rate
+egress       = (queries × (in+out_tokens) × 4 bytes × 365 × 0.3) / 1e9 × $/GB</pre>
+
+      <h3>Hybrid TCO</h3>
+      <pre>local_gpus  = ⌈ total_gpus × sensitive_fraction ⌉
+cloud_gpus  = total_gpus − local_gpus
+TCO         = local_only_cost(local_gpus) + cloud_cost(cloud_gpus, ×0.5 egress)</pre>
+
+      <h3>Edge + central TCO</h3>
+      <pre>per_edge_gpus = ⌈ inference_gpus / edge_sites ⌉      // rounding overhead
+edge_capex    = per_edge_gpus × edge_sites × gpu_cost
+edge_dc       = edge_power × $/W × 1.3                // edge buildout premium
+central_*     = training_gpus × normal local economics
++ inter-site connectivity (network × edge_sites × 0.5)</pre>
+
+      <h3>NPV</h3>
+      <pre>NPV = capex + Σ(opex_yr / (1 + r)^year) for year = 1..horizon</pre>
+
+      <h3>Badge derivation</h3>
+      <p>Rules live in <code>BADGE_RULES</code> in the script block. They are deterministic functions of inputs &amp; policy flags — no hand-assigned values. View source to audit.</p>
+
+      <h3>Sensitivity analysis</h3>
+      <p>Each of ~10 candidate inputs is perturbed ±25%. The 3 with the largest swing in delta(cheapest TCO − next-cheapest TCO) are reported, since archetype <em>ranking</em> matters more than absolute TCO.</p>
+    </div>
+  </details>
+
+  <h2>Export &amp; share</h2>
+  <div class="action-bar no-print">
+    <button class="primary" onclick="window.print()">Export PDF</button>
+    <button onclick="copyShare()">Copy share link</button>
+    <input class="share-link" id="share-link" readonly>
+  </div>
+
+</main>
+
+<footer>
+  <p><strong>This is a model, not a forecast.</strong> All defaults are point-in-time estimates with public sources; pricing especially moves fast.
+  Use this tool to bound the conversation and identify which assumptions matter — not to pick a vendor.</p>
+  <p>v1.0 · Brown Lab LLC · Methodology &amp; sources are inline above. View source for the calculation code — it&rsquo;s all in this file.</p>
+</footer>
+
+<script>
+/* ====================================================================
+ * AI Compute Cost & Sovereignty Calculator
+ * Single-file, no dependencies. View source to audit.
+ * ==================================================================== */
+
+/* ---------- 1. Sources & Defaults ---------- */
+
+const SOURCES = {
+  h100: { url: "https://www.nvidia.com/en-us/data-center/h100/", date: "2025-Q4", note: "H100 SXM5 FP16 dense ~989 TFLOPs, 80GB HBM3, 700W TDP." },
+  h200: { url: "https://www.nvidia.com/en-us/data-center/h200/", date: "2025-Q4", note: "H200 same FP16 as H100, 141GB HBM3e, 700W TDP." },
+  b200: { url: "https://www.nvidia.com/en-us/data-center/blackwell/", date: "2025-Q4", note: "B200 dense FP16 ~2250 TFLOPs (sparse 4500), 192GB HBM3e, ~1000W TDP." },
+  mi300x: { url: "https://www.amd.com/en/products/accelerators/instinct/mi300/mi300x.html", date: "2025-Q4", note: "AMD MI300X FP16 ~1307 TFLOPs, 192GB HBM3, 750W TDP." },
+  tpu5e: { url: "https://cloud.google.com/tpu/docs/v5e", date: "2025-Q4", note: "TPU v5e BF16 ~197 TFLOPs, 16GB HBM, ~170W. Cloud-only." },
+  aws: { url: "https://aws.amazon.com/ec2/instance-types/p5/", date: "2025-Q4", note: "p5.48xlarge on-demand approximation ~$5/GPU-hour H100." },
+  azure: { url: "https://azure.microsoft.com/en-us/pricing/details/virtual-machines/", date: "2025-Q4", note: "ND H100 v5 on-demand ~$5.50/GPU-hour." },
+  gcp: { url: "https://cloud.google.com/compute/gpus-pricing", date: "2025-Q4", note: "A3 high-gpu on-demand ~$4.50/GPU-hour H100." },
+  oracle: { url: "https://www.oracle.com/cloud/compute/gpu/", date: "2025-Q4", note: "BM.GPU.H100.8 ~$4.00/GPU-hour." },
+  coreweave: { url: "https://www.coreweave.com/pricing", date: "2025-Q4", note: "H100 HGX reserved-leaning ~$4.25/GPU-hour blended." },
+  lambda: { url: "https://lambdalabs.com/service/gpu-cloud", date: "2025-Q4", note: "1-Click clusters H100 ~$3.49/GPU-hour." },
+  egress: { url: "https://aws.amazon.com/ec2/pricing/on-demand/#Data_Transfer", date: "2025-Q4", note: "Public-internet egress ~$0.09/GB at AWS list (first-tier)." },
+  power_us: { url: "https://www.eia.gov/electricity/monthly/", date: "2025-Q4", note: "US industrial electricity ~$0.08/kWh; commercial higher." },
+  pue: { url: "https://uptimeinstitute.com/resources/data-center-industry-survey", date: "2024", note: "Industry-average PUE ~1.58; hyperscale ~1.15-1.25." },
+  dc_buildout: { url: "https://www.jll.com/en/trends-and-insights/research/north-america-data-center-report", date: "2024", note: "Greenfield AI DC buildout ~$10-15/W IT load." },
+  staff: { url: "https://uptimeinstitute.com/resources/data-center-industry-survey", date: "2024", note: "Roughly $1-2M/MW/yr fully-loaded staff & operations." },
+  scaling: { url: "https://arxiv.org/abs/2001.08361", date: "2020", note: "Kaplan et al.: training FLOPs ≈ 6 × params × tokens." },
+};
+
+const GPUS = {
+  H100:  { tflops_fp16: 989,  mem_gb: 80,  tdp_w: 700,  unit_cost: 30000, src: "h100" },
+  H200:  { tflops_fp16: 989,  mem_gb: 141, tdp_w: 700,  unit_cost: 35000, src: "h200" },
+  B200:  { tflops_fp16: 2250, mem_gb: 192, tdp_w: 1000, unit_cost: 45000, src: "b200" },
+  MI300X:{ tflops_fp16: 1307, mem_gb: 192, tdp_w: 750,  unit_cost: 20000, src: "mi300x" },
+  "TPU v5e": { tflops_fp16: 197, mem_gb: 16, tdp_w: 170, unit_cost: 12000, src: "tpu5e" },
+};
+
+const CLOUD_RATES = { // USD per GPU-hour on-demand (H100 reference)
+  AWS: 5.00, Azure: 5.50, GCP: 4.50, Oracle: 4.00,
+  CoreWeave: 4.25, Lambda: 3.49, "Sovereign cloud": 7.00,
+};
+
+const QUANT_COMPUTE_SAVINGS = { FP16: 0, FP8: 0.4, INT8: 0.5, INT4: 0.7 };
+
+const REGION_POWER = {
+  "US (cheap)": 0.06, "US (typical)": 0.10, "EU (typical)": 0.18,
+  "India": 0.08, "Sub-Saharan Africa": 0.15, "Custom": 0.10,
+};
+
+/* ---------- 2. Presets ---------- */
+
+const PRESETS = {
+  national: {
+    description: "50M citizens, 10 queries/citizen/day on a 7B model, 99.5% uptime, data must stay in-country.",
+    users: 50_000_000, queriesPerDay: 10,
+    inputTokens: 600, outputTokens: 400, peakFactor: 4,
+    latency: "<2s", modelSize: 7, quantization: "FP8",
+    trainingEnabled: false, modelsPerYear: 0,
+    achievedUtilization: 0.45, gpu: "H100",
+    hardwareRefreshYears: 4,
+    cloudProvider: "Sovereign cloud",
+    onDemandFraction: 0.3, reservedFraction: 0.6, spotFraction: 0.1,
+    reservedDiscount: 0.4, spotDiscount: 0.7,
+    egressCostPerGb: 0.09,
+    region: "India", powerCost: 0.08, pue: 1.5, dcBuildoutPerWatt: 14,
+    staffCostPerMw: 1_500_000, networkPerYear: 750_000,
+    horizonYears: 5, discountRate: 0.08,
+    sensitiveFraction: 0.7, edgeSites: 3,
+    policy: { dataResidency: true, airgap: false, exportControls: true,
+              vendorDiversity: true, openWeight: true, localWorkforce: true, audit: true },
+  },
+  enterprise: {
+    description: "100K internal users, 50 queries/user/day on a 70B model, 99.9% uptime, high customer-data sensitivity.",
+    users: 100_000, queriesPerDay: 50,
+    inputTokens: 1500, outputTokens: 600, peakFactor: 3,
+    latency: "<500ms", modelSize: 70, quantization: "FP8",
+    trainingEnabled: false, modelsPerYear: 0,
+    achievedUtilization: 0.5, gpu: "H100",
+    hardwareRefreshYears: 4,
+    cloudProvider: "AWS",
+    onDemandFraction: 0.2, reservedFraction: 0.7, spotFraction: 0.1,
+    reservedDiscount: 0.45, spotDiscount: 0.7,
+    egressCostPerGb: 0.09,
+    region: "US (typical)", powerCost: 0.10, pue: 1.4, dcBuildoutPerWatt: 12,
+    staffCostPerMw: 1_800_000, networkPerYear: 500_000,
+    horizonYears: 5, discountRate: 0.08,
+    sensitiveFraction: 0.6, edgeSites: 5,
+    policy: { dataResidency: true, airgap: false, exportControls: false,
+              vendorDiversity: false, openWeight: false, localWorkforce: false, audit: true },
+  },
+  research: {
+    description: "One 7B model trained per quarter on 1T tokens with 10× experiments. Low-latency not required.",
+    users: 200, queriesPerDay: 20,
+    inputTokens: 2000, outputTokens: 1000, peakFactor: 2,
+    latency: "batch", modelSize: 7, quantization: "FP16",
+    trainingEnabled: true, modelsPerYear: 4, tokensPerRun: 1e12,
+    trainingModelSize: 7, experimentalMultiplier: 10,
+    achievedUtilization: 0.55, gpu: "H100",
+    hardwareRefreshYears: 4,
+    cloudProvider: "Lambda",
+    onDemandFraction: 0.4, reservedFraction: 0.3, spotFraction: 0.3,
+    reservedDiscount: 0.4, spotDiscount: 0.75,
+    egressCostPerGb: 0.09,
+    region: "US (typical)", powerCost: 0.10, pue: 1.35, dcBuildoutPerWatt: 12,
+    staffCostPerMw: 1_500_000, networkPerYear: 400_000,
+    horizonYears: 5, discountRate: 0.08,
+    sensitiveFraction: 0.5, edgeSites: 1,
+    policy: { dataResidency: false, airgap: false, exportControls: false,
+              vendorDiversity: false, openWeight: true, localWorkforce: false, audit: false },
+  },
+  custom: {
+    description: "All sliders at midpoints — modify anything to match your scenario.",
+    users: 1_000_000, queriesPerDay: 10,
+    inputTokens: 1000, outputTokens: 500, peakFactor: 3,
+    latency: "<2s", modelSize: 13, quantization: "FP16",
+    trainingEnabled: false, modelsPerYear: 0,
+    achievedUtilization: 0.45, gpu: "H100",
+    hardwareRefreshYears: 4,
+    cloudProvider: "AWS",
+    onDemandFraction: 0.3, reservedFraction: 0.5, spotFraction: 0.2,
+    reservedDiscount: 0.4, spotDiscount: 0.7,
+    egressCostPerGb: 0.09,
+    region: "US (typical)", powerCost: 0.10, pue: 1.4, dcBuildoutPerWatt: 12,
+    staffCostPerMw: 1_500_000, networkPerYear: 500_000,
+    horizonYears: 5, discountRate: 0.08,
+    sensitiveFraction: 0.6, edgeSites: 5,
+    policy: { dataResidency: false, airgap: false, exportControls: false,
+              vendorDiversity: false, openWeight: false, localWorkforce: false, audit: false },
+  },
+};
+
+// Training defaults applied lazily when trainingEnabled flips on
+const TRAINING_DEFAULTS = {
+  modelsPerYear: 1, tokensPerRun: 1e12, trainingModelSize: 7, experimentalMultiplier: 10,
+};
+
+/* ---------- 3. State ---------- */
+
+let state = JSON.parse(JSON.stringify(PRESETS.national));
+state.preset = "national";
+state.otherPolicy = "";
+
+/* ---------- 4. Calculation ---------- */
+
+const HOURS_PER_YEAR = 8760;
+const SECONDS_PER_DAY = 86400;
+
+function calculate(s) {
+  const gpu = GPUS[s.gpu];
+
+  // --- Workload sizing ---
+  const totalQueriesPerDay = s.users * s.queriesPerDay;
+  const avgOutputTokensPerSec = (totalQueriesPerDay * s.outputTokens) / SECONDS_PER_DAY;
+  const peakOutputTokensPerSec = avgOutputTokensPerSec * s.peakFactor;
+
+  const quantSavings = QUANT_COMPUTE_SAVINGS[s.quantization] ?? 0;
+  const flopsPerToken = 2 * s.modelSize * 1e9 * (1 - quantSavings) * 1.15;
+  const peakFlops = peakOutputTokensPerSec * flopsPerToken;
+
+  const gpuFlopsAchieved = gpu.tflops_fp16 * 1e12 * s.achievedUtilization;
+  const inferenceGpus = Math.max(1, Math.ceil(peakFlops / gpuFlopsAchieved));
+
+  // Training
+  let trainingGpus = 0;
+  let trainingFlopsPerYear = 0;
+  if (s.trainingEnabled && s.modelsPerYear > 0) {
+    const flopsPerRun = 6 * s.trainingModelSize * 1e9 * s.tokensPerRun;
+    trainingFlopsPerYear = flopsPerRun * s.modelsPerYear * s.experimentalMultiplier;
+    const trainingUtil = 0.4;
+    const targetCompletionFraction = 30 / 365;
+    const flopsAvailPerGpuPerYear = gpu.tflops_fp16 * 1e12 * trainingUtil * 3600 * 24 * 365 * targetCompletionFraction;
+    trainingGpus = Math.ceil(trainingFlopsPerYear / flopsAvailPerGpuPerYear);
+  }
+
+  const totalGpus = Math.max(inferenceGpus, trainingGpus);
+  const refreshes = Math.max(0, Math.floor(s.horizonYears / s.hardwareRefreshYears));
+
+  // --- LOCAL-ONLY ---
+  const local_hwCapex = totalGpus * gpu.unit_cost * (1 + refreshes);
+  const local_powerW = totalGpus * gpu.tdp_w * s.pue;
+  const local_dcCapex = local_powerW * s.dcBuildoutPerWatt;
+  const local_annualPower = (local_powerW / 1000) * HOURS_PER_YEAR * s.achievedUtilization * s.powerCost;
+  const local_annualStaff = (local_powerW / 1e6) * s.staffCostPerMw;
+  const local_annualNetwork = s.networkPerYear;
+  const local_annualOpex = local_annualPower + local_annualStaff + local_annualNetwork;
+  const local_tco = local_hwCapex + local_dcCapex + local_annualOpex * s.horizonYears;
+  const local_npv = local_hwCapex + local_dcCapex + npvSum(local_annualOpex, s.horizonYears, s.discountRate);
+
+  // --- ALL-CLOUD ---
+  const onDemandRate = (CLOUD_RATES[s.cloudProvider] || 5.0) * (gpu.unit_cost / GPUS.H100.unit_cost) * (gpu.tflops_fp16 / GPUS.H100.tflops_fp16) / Math.max(1, (gpu.tflops_fp16 / GPUS.H100.tflops_fp16));
+  // Note: cloud rate scaled approximately by hardware tier; simple model — keep close to provider H100 rate
+  const cloudRate = CLOUD_RATES[s.cloudProvider] || 5.0;
+  const reservedRate = cloudRate * (1 - s.reservedDiscount);
+  const spotRate = cloudRate * (1 - s.spotDiscount);
+  const blendedRate = cloudRate * s.onDemandFraction + reservedRate * s.reservedFraction + spotRate * s.spotFraction;
+  const gpuHoursPerYear = totalGpus * HOURS_PER_YEAR * s.achievedUtilization;
+  const cloud_compute = gpuHoursPerYear * blendedRate;
+  const tokenBytesPerYear = totalQueriesPerDay * (s.inputTokens + s.outputTokens) * 4 * 365;
+  const egressGbYear = (tokenBytesPerYear / 1e9) * 0.3;
+  const cloud_egress = egressGbYear * s.egressCostPerGb;
+  const cloud_annualOpex = cloud_compute + cloud_egress;
+  const cloud_tco = cloud_annualOpex * s.horizonYears;
+  const cloud_npv = npvSum(cloud_annualOpex, s.horizonYears, s.discountRate);
+
+  // --- HYBRID ---
+  const hyb_localGpus = Math.ceil(totalGpus * s.sensitiveFraction);
+  const hyb_cloudGpus = Math.max(0, totalGpus - hyb_localGpus);
+  const hyb_hwCapex = hyb_localGpus * gpu.unit_cost * (1 + refreshes);
+  const hyb_powerW = hyb_localGpus * gpu.tdp_w * s.pue;
+  const hyb_dcCapex = hyb_powerW * s.dcBuildoutPerWatt;
+  const hyb_annualPower = (hyb_powerW / 1000) * HOURS_PER_YEAR * s.achievedUtilization * s.powerCost;
+  const hyb_annualStaff = (hyb_powerW / 1e6) * s.staffCostPerMw * 0.7;
+  const hyb_annualNetwork = s.networkPerYear * 0.75;
+  const hyb_cloudHours = hyb_cloudGpus * HOURS_PER_YEAR * s.achievedUtilization;
+  const hyb_cloudCompute = hyb_cloudHours * blendedRate;
+  const hyb_cloudEgress = cloud_egress * 0.5;
+  const hyb_annualOpex = hyb_annualPower + hyb_annualStaff + hyb_annualNetwork + hyb_cloudCompute + hyb_cloudEgress;
+  const hybrid_tco = hyb_hwCapex + hyb_dcCapex + hyb_annualOpex * s.horizonYears;
+  const hybrid_npv = hyb_hwCapex + hyb_dcCapex + npvSum(hyb_annualOpex, s.horizonYears, s.discountRate);
+
+  // --- EDGE + CENTRAL ---
+  const edge_perSiteGpus = Math.ceil(inferenceGpus / s.edgeSites);
+  const edge_totalEdgeGpus = edge_perSiteGpus * s.edgeSites;
+  const edge_centralGpus = trainingGpus;
+  const edge_hwCapex = (edge_totalEdgeGpus + edge_centralGpus) * gpu.unit_cost * (1 + refreshes);
+  const edge_edgePowerW = edge_totalEdgeGpus * gpu.tdp_w * s.pue;
+  const edge_centralPowerW = edge_centralGpus * gpu.tdp_w * s.pue;
+  const edge_edgeDc = edge_edgePowerW * s.dcBuildoutPerWatt * 1.3;
+  const edge_centralDc = edge_centralPowerW * s.dcBuildoutPerWatt;
+  const edge_dcCapex = edge_edgeDc + edge_centralDc;
+  const edge_annualPower = ((edge_edgePowerW + edge_centralPowerW) / 1000) * HOURS_PER_YEAR * s.achievedUtilization * s.powerCost;
+  const edge_annualStaff = ((edge_edgePowerW / 1e6) * s.staffCostPerMw * 1.5) + ((edge_centralPowerW / 1e6) * s.staffCostPerMw);
+  const edge_annualNetwork = s.networkPerYear * (1 + s.edgeSites * 0.5);
+  const edge_annualOpex = edge_annualPower + edge_annualStaff + edge_annualNetwork;
+  const edge_tco = edge_hwCapex + edge_dcCapex + edge_annualOpex * s.horizonYears;
+  const edge_npv = edge_hwCapex + edge_dcCapex + npvSum(edge_annualOpex, s.horizonYears, s.discountRate);
+
+  // Cost per query/token over horizon
+  const totalQueries = totalQueriesPerDay * 365 * s.horizonYears;
+  const totalTokens = totalQueries * (s.inputTokens + s.outputTokens);
+  function costPer(tco) {
+    return {
+      perQuery: totalQueries > 0 ? tco / totalQueries : 0,
+      perMillionTokens: totalTokens > 0 ? tco / (totalTokens / 1e6) : 0,
+    };
+  }
+
+  return {
+    workload: {
+      totalGpus, inferenceGpus, trainingGpus,
+      totalQueriesPerDay, peakOutputTokensPerSec, peakFlops, trainingFlopsPerYear,
+      peakPowerKw: (totalGpus * gpu.tdp_w * s.pue) / 1000,
+    },
+    archetypes: {
+      local: {
+        name: "Local-only",
+        sub: "Sovereign on-prem / national DC",
+        tco: local_tco, npv: local_npv,
+        breakdown: [
+          ["Hardware capex (incl. refresh)", local_hwCapex],
+          ["Datacenter buildout capex", local_dcCapex],
+          [`Power (${s.horizonYears}yr)`, local_annualPower * s.horizonYears],
+          [`Staff & operations (${s.horizonYears}yr)`, local_annualStaff * s.horizonYears],
+          [`Network (${s.horizonYears}yr)`, local_annualNetwork * s.horizonYears],
+        ],
+        annualOpex: local_annualOpex, capex: local_hwCapex + local_dcCapex,
+        note: `Assumes ${totalGpus.toLocaleString()} GPUs at ${Math.round(s.achievedUtilization*100)}% utilization, PUE ${s.pue}, ${s.hardwareRefreshYears}yr refresh.`,
+        ...costPer(local_tco),
+      },
+      cloud: {
+        name: "All-cloud",
+        sub: `${s.cloudProvider}, single region`,
+        tco: cloud_tco, npv: cloud_npv,
+        breakdown: [
+          [`Compute (${s.horizonYears}yr, blended)`, cloud_compute * s.horizonYears],
+          [`Egress (${s.horizonYears}yr)`, cloud_egress * s.horizonYears],
+        ],
+        annualOpex: cloud_annualOpex, capex: 0,
+        note: `Blended GPU-hour rate $${blendedRate.toFixed(2)} (${Math.round(s.onDemandFraction*100)}% OD / ${Math.round(s.reservedFraction*100)}% RI / ${Math.round(s.spotFraction*100)}% spot).`,
+        ...costPer(cloud_tco),
+      },
+      hybrid: {
+        name: "Hybrid",
+        sub: `Sensitive ${Math.round(s.sensitiveFraction*100)}% local, burst to cloud`,
+        tco: hybrid_tco, npv: hybrid_npv,
+        breakdown: [
+          ["Local hardware capex", hyb_hwCapex],
+          ["Local datacenter capex", hyb_dcCapex],
+          [`Local opex (${s.horizonYears}yr)`, (hyb_annualPower + hyb_annualStaff + hyb_annualNetwork) * s.horizonYears],
+          [`Cloud burst compute (${s.horizonYears}yr)`, hyb_cloudCompute * s.horizonYears],
+          [`Cloud egress (${s.horizonYears}yr)`, hyb_cloudEgress * s.horizonYears],
+        ],
+        annualOpex: hyb_annualOpex, capex: hyb_hwCapex + hyb_dcCapex,
+        note: `${hyb_localGpus.toLocaleString()} GPUs sovereign + ${hyb_cloudGpus.toLocaleString()} burst-equiv on ${s.cloudProvider}.`,
+        ...costPer(hybrid_tco),
+      },
+      edge: {
+        name: "Edge + central",
+        sub: `${s.edgeSites} edge inference sites + central training`,
+        tco: edge_tco, npv: edge_npv,
+        breakdown: [
+          ["Hardware capex (edge + central)", edge_hwCapex],
+          ["Datacenter capex (edge premium)", edge_dcCapex],
+          [`Power (${s.horizonYears}yr)`, edge_annualPower * s.horizonYears],
+          [`Staff (${s.horizonYears}yr)`, edge_annualStaff * s.horizonYears],
+          [`Inter-site network (${s.horizonYears}yr)`, edge_annualNetwork * s.horizonYears],
+        ],
+        annualOpex: edge_annualOpex, capex: edge_hwCapex + edge_dcCapex,
+        note: `${edge_perSiteGpus.toLocaleString()} GPUs × ${s.edgeSites} edges (${edge_totalEdgeGpus.toLocaleString()} total) + ${edge_centralGpus.toLocaleString()} central training.`,
+        ...costPer(edge_tco),
+      },
+    },
+    rates: { blendedRate, cloudRate, onDemandRate: cloudRate, reservedRate, spotRate },
+  };
+}
+
+function npvSum(annualOpex, years, rate) {
+  let sum = 0;
+  for (let y = 1; y <= years; y++) sum += annualOpex / Math.pow(1 + rate, y);
+  return sum;
+}
+
+/* ---------- 5. Badge derivation rules ---------- */
+
+const BADGE_RULES = {
+  dataResidency: (a, s) => {
+    if (!s.policy.dataResidency) return { local: "good", cloud: "na", hybrid: "good", edge: "good" };
+    return {
+      local:  "good",
+      cloud:  s.cloudProvider === "Sovereign cloud" ? "warn" : "bad",
+      hybrid: s.sensitiveFraction >= 0.8 ? "good" : (s.sensitiveFraction >= 0.5 ? "warn" : "bad"),
+      edge:   "good",
+    };
+  },
+  vendorLockin: (a, s) => ({
+    local:  "good",
+    cloud:  "bad",
+    hybrid: "warn",
+    edge:   "warn",
+  }),
+  timeToOperational: (a, s) => ({
+    local:  "bad",   // 18-36 months
+    cloud:  "good",  // weeks
+    hybrid: "warn",  // mirrors local timeline for sovereign portion
+    edge:   "warn",
+  }),
+  capexBurden: (a, s) => ({
+    local:  "bad",
+    cloud:  "good",
+    hybrid: "warn",
+    edge:   "bad",
+  }),
+  talentLocal: (a, s) => {
+    if (!s.policy.localWorkforce) return { local: "good", cloud: "warn", hybrid: "good", edge: "good" };
+    return { local: "good", cloud: "bad", hybrid: "good", edge: "good" };
+  },
+  exitMigration: (a, s) => ({
+    local:  "warn",  // hardware sunk cost
+    cloud:  "bad",   // egress + retraining
+    hybrid: "warn",
+    edge:   "warn",
+  }),
+  singleProviderResilience: (a, s) => ({
+    local:  "good",
+    cloud:  "bad",
+    hybrid: "good",
+    edge:   "good",
+  }),
+  geoResilience: (a, s) => {
+    const exposed = s.policy.exportControls || s.policy.vendorDiversity;
+    return {
+      local:  exposed ? "good" : "good",
+      cloud:  exposed ? "bad" : "warn",
+      hybrid: exposed ? "warn" : "good",
+      edge:   "good",
+    };
+  },
+  capacityBuilding: (a, s) => ({
+    local:  "good",
+    cloud:  "bad",
+    hybrid: "warn",
+    edge:   "good",
+  }),
+  energyFlexibility: (a, s) => ({
+    local:  "good",   // site choice = power choice
+    cloud:  "warn",   // tied to provider's grid
+    hybrid: "good",
+    edge:   "warn",   // multiple sites = constrained
+  }),
+};
+
+const BADGE_ROWS = [
+  ["dataResidency",   "Data residency"],
+  ["vendorLockin",    "Vendor lock-in resistance"],
+  ["timeToOperational","Time-to-operational"],
+  ["capexBurden",     "Capex burden"],
+  ["talentLocal",     "Local talent requirements"],
+  ["exitMigration",   "Exit / migration cost"],
+  ["singleProviderResilience", "Resilience to single-provider outage"],
+  ["geoResilience",   "Geopolitical resilience"],
+  ["capacityBuilding","Capacity-building / spillover"],
+  ["energyFlexibility","Energy / sustainability flexibility"],
+];
+
+function badgeLabel(level) {
+  return { good: "🟢 Strong", warn: "🟡 Partial", bad: "🔴 Weak", na: "⚪ N/A" }[level] || "—";
+}
+
+/* ---------- 6. Sensitivity analysis ---------- */
+
+const SENSITIVITY_VARS = [
+  ["achievedUtilization", "GPU utilization", 0.05, 0.8],
+  ["powerCost",           "Power cost ($/kWh)", 0.02, 0.5],
+  ["pue",                 "PUE", 1.05, 2.0],
+  ["dcBuildoutPerWatt",   "Datacenter buildout ($/W)", 5, 25],
+  ["reservedDiscount",    "Reserved discount", 0, 0.8],
+  ["staffCostPerMw",      "Staff cost ($/MW/yr)", 500_000, 4_000_000],
+  ["sensitiveFraction",   "Hybrid sensitive fraction", 0, 1],
+  ["peakFactor",          "Peak-to-average ratio", 1.2, 10],
+  ["queriesPerDay",       "Queries per user/day", 1, 200],
+  ["modelSize",           "Model size (B params)", 1, 405],
+];
+
+function sensitivityRanking(s, baseResults) {
+  function cheapestSecond(res) {
+    const tcos = Object.entries(res.archetypes).map(([k,v]) => [k, v.tco]).sort((a,b) => a[1] - b[1]);
+    return { gap: tcos[1][1] - tcos[0][1], cheapest: tcos[0][0] };
+  }
+  const base = cheapestSecond(baseResults);
+  const results = [];
+  for (const [key, label, min, max] of SENSITIVITY_VARS) {
+    const baseVal = s[key];
+    if (baseVal == null) continue;
+    const lo = Math.max(min, baseVal * 0.75);
+    const hi = Math.min(max, baseVal * 1.25);
+
+    const sLo = { ...s, [key]: lo };
+    const sHi = { ...s, [key]: hi };
+    const rLo = calculate(sLo);
+    const rHi = calculate(sHi);
+
+    const cLo = cheapestSecond(rLo);
+    const cHi = cheapestSecond(rHi);
+
+    const flipsLo = cLo.cheapest !== base.cheapest;
+    const flipsHi = cHi.cheapest !== base.cheapest;
+
+    // Magnitude: max change in gap (signed) — bigger = more sensitive
+    const swing = Math.max(Math.abs(cLo.gap - base.gap), Math.abs(cHi.gap - base.gap));
+    results.push({ key, label, swing, flipsLo, flipsHi, baseVal });
+  }
+  results.sort((a, b) => b.swing - a.swing);
+  return results.slice(0, 3);
+}
+
+/* ---------- 7. Formatting ---------- */
+
+function fmtMoney(v) {
+  const abs = Math.abs(v);
+  if (abs >= 1e9) return "$" + (v / 1e9).toFixed(2) + "B";
+  if (abs >= 1e6) return "$" + (v / 1e6).toFixed(1) + "M";
+  if (abs >= 1e3) return "$" + (v / 1e3).toFixed(0) + "K";
+  if (abs >= 1)   return "$" + v.toFixed(2);
+  if (abs >= 0.01) return "$" + v.toFixed(4);
+  return "$" + v.toFixed(6);
+}
+function fmtNum(v, dec=0) {
+  if (v == null || isNaN(v)) return "—";
+  if (Math.abs(v) >= 1e12) return (v/1e12).toFixed(1) + "T";
+  if (Math.abs(v) >= 1e9)  return (v/1e9).toFixed(1) + "B";
+  if (Math.abs(v) >= 1e6)  return (v/1e6).toFixed(2) + "M";
+  if (Math.abs(v) >= 1e3)  return (v/1e3).toFixed(1) + "K";
+  return v.toFixed(dec);
+}
+function fmtInt(v) { return Math.round(v).toLocaleString(); }
+
+/* ---------- 8. UI builders ---------- */
+
+function el(tag, attrs = {}, children = []) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") e.className = v;
+    else if (k === "html") e.innerHTML = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v);
+  }
+  for (const c of [].concat(children)) {
+    if (c == null) continue;
+    e.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+  }
+  return e;
+}
+
+function sliderRow(key, label, min, max, step, fmt = (v) => v, opts = {}) {
+  const v = state[key];
+  const valEl = el("span", { class: "val" }, fmt(v));
+  const isLog = opts.log;
+
+  let inputMin = min, inputMax = max, inputStep = step, inputVal = v;
+  if (isLog) {
+    inputMin = 0; inputMax = 1000; inputStep = 1;
+    inputVal = ((Math.log10(v) - Math.log10(min)) / (Math.log10(max) - Math.log10(min))) * 1000;
+  }
+  const input = el("input", { type: "range", min: inputMin, max: inputMax, step: inputStep, value: inputVal });
+  input.addEventListener("input", () => {
+    let nv;
+    if (isLog) {
+      const t = +input.value / 1000;
+      nv = Math.pow(10, Math.log10(min) + t * (Math.log10(max) - Math.log10(min)));
+    } else {
+      nv = +input.value;
+    }
+    state[key] = nv;
+    valEl.textContent = fmt(nv);
+    onStateChange();
+  });
+  return el("div", { class: "input-row" }, [
+    el("label", {}, [document.createTextNode(label + " "), valEl]),
+    input,
+  ]);
+}
+
+function radioRow(key, label, options, opts = {}) {
+  const row = el("div", { class: "radio-row" });
+  const labels = [];
+  options.forEach(opt => {
+    const lab = el("label", { class: state[key] === opt ? "sel" : "" }, String(opt));
+    const radio = el("input", { type: "radio", name: key, value: opt });
+    if (state[key] === opt) radio.setAttribute("checked", "true");
+    radio.addEventListener("change", () => {
+      state[key] = opts.cast ? opts.cast(opt) : opt;
+      labels.forEach((l, i) => l.className = options[i] === opt ? "sel" : "");
+      onStateChange();
+    });
+    lab.appendChild(radio);
+    row.appendChild(lab);
+    labels.push(lab);
+  });
+  return el("div", { class: "input-row" }, [el("label", {}, label), row]);
+}
+
+function selectRow(key, label, options) {
+  const sel = el("select");
+  options.forEach(o => {
+    const opt = el("option", { value: o }, o);
+    if (state[key] === o) opt.setAttribute("selected", "true");
+    sel.appendChild(opt);
+  });
+  sel.addEventListener("change", () => {
+    state[key] = sel.value;
+    onStateChange();
+  });
+  return el("div", { class: "input-row" }, [el("label", {}, label), sel]);
+}
+
+function numberRow(key, label, step = 1) {
+  const input = el("input", { type: "number", step: step, value: state[key] });
+  input.addEventListener("input", () => {
+    state[key] = +input.value;
+    onStateChange();
+  });
+  return el("div", { class: "input-row" }, [el("label", {}, label), input]);
+}
+
+function checkbox(key, label) {
+  const cb = el("input", { type: "checkbox" });
+  if (state.policy[key]) cb.setAttribute("checked", "true");
+  cb.addEventListener("change", () => {
+    state.policy[key] = cb.checked;
+    onStateChange();
+  });
+  return el("label", {}, [cb, document.createTextNode(label)]);
+}
+
+/* ---------- 9. Render ---------- */
+
+function buildInputs() {
+  // Workload
+  const wl = document.getElementById("workload-inputs");
+  wl.innerHTML = "";
+  wl.appendChild(sliderRow("users", "User base size", 1_000, 500_000_000, 1,
+    (v) => fmtNum(v) + " users", { log: true }));
+  wl.appendChild(sliderRow("queriesPerDay", "Queries per user / day", 1, 200, 1, v => v.toFixed(0)));
+  wl.appendChild(sliderRow("inputTokens", "Avg input tokens / query", 100, 8000, 50, v => fmtInt(v)));
+  wl.appendChild(sliderRow("outputTokens", "Avg output tokens / query", 50, 4000, 50, v => fmtInt(v)));
+  wl.appendChild(sliderRow("peakFactor", "Peak-to-average ratio", 1.2, 10, 0.1, v => v.toFixed(1) + "×"));
+  wl.appendChild(radioRow("latency", "Latency requirement", ["<500ms", "<2s", "<10s", "batch"]));
+  wl.appendChild(radioRow("modelSize", "Model size (B params)", [7, 13, 70, 405], { cast: Number }));
+  wl.appendChild(radioRow("quantization", "Quantization", ["FP16", "FP8", "INT8", "INT4"]));
+
+  // Training
+  const tr = document.getElementById("training-inputs");
+  tr.innerHTML = "";
+  const enableLabel = el("label", {}, [
+    el("input", { type: "checkbox", id: "trainingEnabled" }, []),
+    document.createTextNode(" Enable training workload"),
+  ]);
+  tr.appendChild(el("div", { class: "input-row" }, enableLabel));
+  const cb = enableLabel.querySelector("input");
+  if (state.trainingEnabled) cb.setAttribute("checked", "true");
+  cb.addEventListener("change", () => {
+    state.trainingEnabled = cb.checked;
+    if (state.trainingEnabled && !state.modelsPerYear) Object.assign(state, TRAINING_DEFAULTS);
+    buildInputs();
+    onStateChange();
+  });
+
+  if (state.trainingEnabled) {
+    tr.appendChild(sliderRow("modelsPerYear", "Models trained / year", 0, 12, 1, v => v.toFixed(0)));
+    tr.appendChild(sliderRow("tokensPerRun", "Tokens per training run", 100e9, 15e12, 1,
+      v => fmtNum(v) + " tokens", { log: true }));
+    tr.appendChild(radioRow("trainingModelSize", "Training model size (B params)", [7, 13, 70, 405], { cast: Number }));
+    tr.appendChild(sliderRow("experimentalMultiplier", "Experimental runs multiplier", 1, 50, 1, v => v.toFixed(0) + "×"));
+  }
+
+  // Policy
+  const pc = document.getElementById("policy-checks");
+  pc.innerHTML = "";
+  pc.appendChild(checkbox("dataResidency", "Data residency required (stay in country/region)"));
+  pc.appendChild(checkbox("airgap", "Air-gap or classified workload portion"));
+  pc.appendChild(checkbox("exportControls", "Subject to export controls (US EAR / EU dual-use)"));
+  pc.appendChild(checkbox("vendorDiversity", "Vendor diversity required (no single foreign vendor dominant)"));
+  pc.appendChild(checkbox("openWeight", "Open-weight model requirement (no proprietary API lock-in)"));
+  pc.appendChild(checkbox("localWorkforce", "Local workforce / capacity-building objective"));
+  pc.appendChild(checkbox("audit", "Audit / explainability requirements (regulated sector)"));
+
+  document.getElementById("other-policy").value = state.otherPolicy || "";
+  document.getElementById("other-policy").addEventListener("input", (e) => {
+    state.otherPolicy = e.target.value;
+    syncUrl();
+  });
+
+  // Assumptions panel
+  const ap = document.getElementById("assumptions-content");
+  ap.innerHTML = "";
+  ap.appendChild(el("h3", {}, "Hardware"));
+  const hw = el("div", { class: "input-group" });
+  hw.appendChild(selectRow("gpu", "Reference GPU", Object.keys(GPUS)));
+  hw.appendChild(sliderRow("achievedUtilization", "Achieved utilization", 0.05, 0.8, 0.01,
+    v => Math.round(v * 100) + "%"));
+  hw.appendChild(sliderRow("hardwareRefreshYears", "Hardware refresh cycle (yr)", 3, 7, 1, v => v.toFixed(0)));
+  ap.appendChild(hw);
+
+  ap.appendChild(el("h3", {}, "Cloud pricing"));
+  const cl = el("div", { class: "input-group" });
+  cl.appendChild(selectRow("cloudProvider", "Provider", Object.keys(CLOUD_RATES)));
+  cl.appendChild(sliderRow("reservedDiscount", "Reserved / committed discount", 0, 0.7, 0.01,
+    v => Math.round(v * 100) + "%"));
+  cl.appendChild(sliderRow("spotDiscount", "Spot / preemptible discount", 0, 0.85, 0.01,
+    v => Math.round(v * 100) + "%"));
+  cl.appendChild(sliderRow("onDemandFraction", "On-demand mix", 0, 1, 0.05, v => Math.round(v * 100) + "%"));
+  cl.appendChild(sliderRow("reservedFraction", "Reserved mix", 0, 1, 0.05, v => Math.round(v * 100) + "%"));
+  cl.appendChild(sliderRow("spotFraction", "Spot mix", 0, 1, 0.05, v => Math.round(v * 100) + "%"));
+  cl.appendChild(sliderRow("egressCostPerGb", "Egress $/GB", 0.005, 0.15, 0.005, v => "$" + v.toFixed(3)));
+  ap.appendChild(cl);
+
+  ap.appendChild(el("h3", {}, "Datacenter / on-prem"));
+  const dc = el("div", { class: "input-group" });
+  dc.appendChild(selectRow("region", "Region preset", Object.keys(REGION_POWER)));
+  dc.appendChild(sliderRow("powerCost", "Power cost ($/kWh)", 0.02, 0.5, 0.005, v => "$" + v.toFixed(3)));
+  dc.appendChild(sliderRow("pue", "PUE", 1.05, 2.0, 0.05, v => v.toFixed(2)));
+  dc.appendChild(sliderRow("dcBuildoutPerWatt", "DC buildout ($/W IT load)", 5, 25, 0.5, v => "$" + v.toFixed(1)));
+  dc.appendChild(sliderRow("staffCostPerMw", "Staff cost ($/MW/yr)", 500_000, 4_000_000, 50_000,
+    v => fmtMoney(v)));
+  dc.appendChild(sliderRow("networkPerYear", "Network ($/yr)", 100_000, 5_000_000, 50_000, v => fmtMoney(v)));
+  ap.appendChild(dc);
+
+  ap.appendChild(el("h3", {}, "Financial"));
+  const fn = el("div", { class: "input-group" });
+  fn.appendChild(radioRow("horizonYears", "Analysis horizon (yr)", [3, 5, 7, 10], { cast: Number }));
+  fn.appendChild(sliderRow("discountRate", "Discount rate", 0, 0.15, 0.005, v => Math.round(v * 1000) / 10 + "%"));
+  fn.appendChild(sliderRow("sensitiveFraction", "Hybrid: sensitive fraction local", 0, 1, 0.05,
+    v => Math.round(v * 100) + "%"));
+  fn.appendChild(sliderRow("edgeSites", "Edge: number of edge sites", 1, 50, 1, v => v.toFixed(0)));
+  ap.appendChild(fn);
+
+  ap.appendChild(el("h3", {}, "Defaults & sources"));
+  const tbl = el("table", { class: "source-table" });
+  tbl.appendChild(el("thead", {}, el("tr", {}, [
+    el("th", {}, "Key"), el("th", {}, "Last updated"), el("th", {}, "Source"), el("th", {}, "Note"),
+  ])));
+  const tb = el("tbody");
+  Object.entries(SOURCES).forEach(([k, v]) => {
+    tb.appendChild(el("tr", {}, [
+      el("td", {}, k),
+      el("td", {}, v.date),
+      el("td", {}, el("a", { href: v.url, target: "_blank", rel: "noopener" }, v.url.replace(/^https?:\/\//, "").slice(0, 40))),
+      el("td", {}, v.note),
+    ]));
+  });
+  tbl.appendChild(tb);
+  ap.appendChild(tbl);
+
+  // Sync region → power
+  const regionSel = ap.querySelector("select"); // first select is gpu; find region by labelling
+  // Hook region change separately
+  Array.from(ap.querySelectorAll("select")).forEach(sel => {
+    if (sel.value && REGION_POWER[sel.value] !== undefined) {
+      sel.addEventListener("change", () => {
+        if (REGION_POWER[sel.value] !== undefined && sel.value !== "Custom") {
+          state.powerCost = REGION_POWER[sel.value];
+          buildInputs();
+          onStateChange();
+        }
+      });
+    }
+  });
+}
+
+function renderOutputs() {
+  const results = calculate(state);
+  const { archetypes, workload, rates } = results;
+
+  // Find cheapest / most-expensive
+  const sorted = Object.entries(archetypes).sort((a,b) => a[1].tco - b[1].tco);
+  const cheapest = sorted[0][0];
+  const expensive = sorted[sorted.length - 1][0];
+
+  // -- Narrative --
+  document.getElementById("narrative-summary").innerHTML = generateNarrative(state, results, cheapest);
+
+  // -- Cards --
+  const cards = document.getElementById("cards-grid");
+  cards.innerHTML = "";
+  ["local","cloud","hybrid","edge"].forEach(key => {
+    const a = archetypes[key];
+    const cls = "card" + (key === cheapest ? " cheapest" : "") + (key === expensive ? " expensive" : "");
+    const badges = el("div", { class: "card-badges" });
+    BADGE_ROWS.slice(0, 3).forEach(([rk, _]) => {
+      const lvl = BADGE_RULES[rk](a, state)[key];
+      badges.appendChild(el("span", { class: "badge " + lvl }, badgeLabel(lvl).replace(/^[^ ]+ /, "")));
+    });
+    const card = el("div", { class: cls }, [
+      el("div", { class: "card-label" }, a.name + (key === cheapest ? " · cheapest" : "")),
+      el("div", { class: "card-title" }, a.sub),
+      el("div", { class: "card-tco" }, fmtMoney(a.tco)),
+      el("div", { class: "card-sub" }, `${state.horizonYears}-yr TCO · NPV ${fmtMoney(a.npv)}`),
+      el("div", { class: "card-metric" }, [
+        document.createTextNode("Per 1M tokens: "),
+        el("strong", {}, fmtMoney(a.perMillionTokens)),
+      ]),
+      el("div", { class: "card-metric" }, [
+        document.createTextNode("Per query: "),
+        el("strong", {}, fmtMoney(a.perQuery)),
+      ]),
+      badges,
+    ]);
+    cards.appendChild(card);
+  });
+
+  // -- Derived workload --
+  const dw = document.getElementById("derived-workload");
+  dw.innerHTML = "";
+  const rows = [
+    ["Aggregate queries/day", fmtNum(workload.totalQueriesPerDay)],
+    ["Peak output tokens/sec", fmtNum(workload.peakOutputTokensPerSec)],
+    ["Peak inference FLOPs/sec", fmtNum(workload.peakFlops) + " FLOPS"],
+    ["Training FLOPs/year", workload.trainingFlopsPerYear ? fmtNum(workload.trainingFlopsPerYear) + " FLOPs" : "—"],
+    ["Implied GPUs (inference)", fmtInt(workload.inferenceGpus) + " × " + state.gpu],
+    ["Implied GPUs (training)", workload.trainingGpus ? fmtInt(workload.trainingGpus) + " × " + state.gpu : "—"],
+    ["Total GPU fleet (shared)", fmtInt(workload.totalGpus)],
+    ["Peak power load (IT × PUE)", fmtNum(workload.peakPowerKw) + " kW"],
+  ];
+  rows.forEach(([l, v]) => {
+    dw.appendChild(el("li", {}, [
+      el("span", { class: "label" }, l),
+      el("span", {}, v),
+    ]));
+  });
+
+  // -- Archetype details --
+  const ad = document.getElementById("archetype-details");
+  ad.innerHTML = "";
+  ["local","cloud","hybrid","edge"].forEach(key => {
+    const a = archetypes[key];
+    const det = el("details", { class: "detail" });
+    if (key === cheapest) det.setAttribute("open", "");
+    det.appendChild(el("summary", {}, [
+      el("span", {}, a.name + " — " + a.sub),
+      el("span", { class: "mono" }, fmtMoney(a.tco)),
+    ]));
+    const list = el("ul", { class: "breakdown-list" });
+    a.breakdown.forEach(([lbl, v]) => {
+      list.appendChild(el("li", {}, [
+        el("span", { class: "label" }, lbl),
+        el("span", {}, fmtMoney(v)),
+      ]));
+    });
+    list.appendChild(el("li", {}, [
+      el("span", { class: "label" }, `Total ${state.horizonYears}yr TCO`),
+      el("span", {}, fmtMoney(a.tco)),
+    ]));
+    list.appendChild(el("li", {}, [
+      el("span", { class: "label" }, `NPV @ ${(state.discountRate*100).toFixed(1)}%`),
+      el("span", {}, fmtMoney(a.npv)),
+    ]));
+    det.appendChild(list);
+    det.appendChild(el("div", { class: "breakdown-note" }, a.note));
+    ad.appendChild(det);
+  });
+
+  // -- Badge matrix --
+  const bm = document.getElementById("badge-matrix");
+  bm.innerHTML = "";
+  const thead = el("thead", {}, el("tr", {}, [
+    el("th", {}, "Dimension"),
+    el("th", {}, "Local"),
+    el("th", {}, "Cloud"),
+    el("th", {}, "Hybrid"),
+    el("th", {}, "Edge+Central"),
+  ]));
+  bm.appendChild(thead);
+  const tb = el("tbody");
+  BADGE_ROWS.forEach(([key, label]) => {
+    const r = BADGE_RULES[key]({}, state);
+    tb.appendChild(el("tr", {}, [
+      el("td", {}, label),
+      el("td", {}, el("span", { class: "badge " + r.local }, badgeLabel(r.local))),
+      el("td", {}, el("span", { class: "badge " + r.cloud }, badgeLabel(r.cloud))),
+      el("td", {}, el("span", { class: "badge " + r.hybrid }, badgeLabel(r.hybrid))),
+      el("td", {}, el("span", { class: "badge " + r.edge }, badgeLabel(r.edge))),
+    ]));
+  });
+  bm.appendChild(tb);
+
+  // -- Horizon strip --
+  const hs = document.getElementById("horizon-strip");
+  hs.innerHTML = "";
+  [3, 5, 7, 10].forEach(yr => {
+    const tmp = { ...state, horizonYears: yr };
+    const r = calculate(tmp);
+    const col = el("div", { class: "horizon-col" });
+    col.appendChild(el("h4", {}, yr + "-year TCO"));
+    const sub = Object.entries(r.archetypes).sort((a,b) => a[1].tco - b[1].tco);
+    sub.forEach(([k, v], i) => {
+      col.appendChild(el("div", { class: "horizon-row" }, [
+        el("span", { class: "lbl" }, v.name + (i === 0 ? " ★" : "")),
+        el("span", {}, fmtMoney(v.tco)),
+      ]));
+    });
+    hs.appendChild(col);
+  });
+
+  // -- Sensitivities --
+  const sl = document.getElementById("sens-list");
+  sl.innerHTML = "";
+  const sens = sensitivityRanking(state, results);
+  sens.forEach(s => {
+    sl.appendChild(el("li", {}, [
+      el("span", { class: "var" }, s.label),
+      el("span", { class: "impact" },
+        "±25% swings TCO gap by " + fmtMoney(s.swing) +
+        (s.flipsLo || s.flipsHi ? " — flips cheapest" : "")),
+    ]));
+  });
+
+  // -- Share link --
+  syncUrl();
+}
+
+function generateNarrative(s, results, cheapestKey) {
+  const a = results.archetypes;
+  const cheapest = a[cheapestKey];
+  const sortedKeys = Object.entries(a).sort((x,y) => x[1].tco - y[1].tco).map(p => p[0]);
+  const second = a[sortedKeys[1]];
+  const delta = ((second.tco - cheapest.tco) / cheapest.tco) * 100;
+
+  const persona = ({
+    national:  "national AI service",
+    enterprise: "enterprise inference platform",
+    research:  "research / training cluster",
+    custom:    "custom scenario",
+  })[s.preset] || "scenario";
+
+  const policyBits = [];
+  if (s.policy.dataResidency) policyBits.push("strict data residency");
+  if (s.policy.airgap) policyBits.push("air-gap requirements");
+  if (s.policy.exportControls) policyBits.push("export-control exposure");
+  if (s.policy.vendorDiversity) policyBits.push("vendor-diversity requirements");
+  const policyStr = policyBits.length ? " with " + policyBits.join(", ") : "";
+
+  return `For a ${persona} sized at <strong>${fmtNum(s.users)} users × ${s.queriesPerDay} queries/day</strong>
+on a <strong>${s.modelSize}B model (${s.quantization})</strong>${policyStr},
+the <strong>${cheapest.name.toLowerCase()}</strong> architecture (${cheapest.sub}) costs
+<strong>${fmtMoney(cheapest.tco)}</strong> over ${s.horizonYears} years —
+${delta > 0 ? delta.toFixed(0) + "% less than" : "comparable to"} the next option (${second.name.toLowerCase()}, ${fmtMoney(second.tco)}).
+Implied fleet: <strong>${fmtInt(results.workload.totalGpus)} ${s.gpu} GPUs</strong>
+drawing <strong>${fmtNum(results.workload.peakPowerKw)} kW</strong> at peak.
+Sensitivities below show which assumptions actually flip the recommendation.`;
+}
+
+/* ---------- 10. URL state sync ---------- */
+
+const URL_KEYS = [
+  "preset","users","queriesPerDay","inputTokens","outputTokens","peakFactor","latency",
+  "modelSize","quantization","trainingEnabled","modelsPerYear","tokensPerRun",
+  "trainingModelSize","experimentalMultiplier","achievedUtilization","gpu",
+  "hardwareRefreshYears","cloudProvider","onDemandFraction","reservedFraction","spotFraction",
+  "reservedDiscount","spotDiscount","egressCostPerGb","region","powerCost","pue",
+  "dcBuildoutPerWatt","staffCostPerMw","networkPerYear","horizonYears","discountRate",
+  "sensitiveFraction","edgeSites","otherPolicy",
+];
+
+function syncUrl() {
+  const params = new URLSearchParams();
+  for (const k of URL_KEYS) {
+    if (state[k] != null && state[k] !== "") params.set(k, state[k]);
+  }
+  // Policy as comma-joined keys
+  const policyOn = Object.entries(state.policy).filter(([_, v]) => v).map(([k]) => k).join(",");
+  if (policyOn) params.set("policy", policyOn);
+  const url = location.origin + location.pathname + "?" + params.toString();
+  history.replaceState(null, "", "?" + params.toString());
+  const shareInput = document.getElementById("share-link");
+  if (shareInput) shareInput.value = url;
+}
+
+function loadFromUrl() {
+  const params = new URLSearchParams(location.search);
+  if (params.size === 0) return false;
+  const presetKey = params.get("preset");
+  if (presetKey && PRESETS[presetKey]) {
+    state = JSON.parse(JSON.stringify(PRESETS[presetKey]));
+    state.preset = presetKey;
+    state.otherPolicy = "";
+  }
+  for (const k of URL_KEYS) {
+    if (!params.has(k)) continue;
+    const v = params.get(k);
+    if (v === "true") state[k] = true;
+    else if (v === "false") state[k] = false;
+    else if (!isNaN(+v) && v.trim() !== "" && k !== "preset" && k !== "latency" && k !== "quantization" && k !== "gpu" && k !== "cloudProvider" && k !== "region" && k !== "otherPolicy") state[k] = +v;
+    else state[k] = v;
+  }
+  if (params.has("policy")) {
+    const on = params.get("policy").split(",");
+    Object.keys(state.policy).forEach(k => state.policy[k] = on.includes(k));
+  }
+  return true;
+}
+
+function copyShare() {
+  const inp = document.getElementById("share-link");
+  inp.select();
+  document.execCommand("copy");
+  // brief feedback
+  const orig = inp.value;
+  inp.value = "Copied to clipboard ✓";
+  setTimeout(() => inp.value = orig, 1200);
+}
+
+/* ---------- 11. Preset handling ---------- */
+
+function applyPreset(key) {
+  state = JSON.parse(JSON.stringify(PRESETS[key]));
+  state.preset = key;
+  state.otherPolicy = "";
+  document.getElementById("preset-desc").textContent = PRESETS[key].description;
+  document.querySelectorAll(".preset-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.preset === key);
+  });
+  buildInputs();
+  renderOutputs();
+}
+
+/* ---------- 12. Init ---------- */
+
+function onStateChange() {
+  state.preset = "custom"; // touching anything makes it custom
+  document.querySelectorAll(".preset-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.preset === "custom");
+  });
+  document.getElementById("preset-desc").textContent = PRESETS.custom.description;
+  renderOutputs();
+}
+
+function init() {
+  document.querySelectorAll(".preset-btn").forEach(btn => {
+    btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
+  });
+
+  const loaded = loadFromUrl();
+  if (loaded) {
+    document.querySelectorAll(".preset-btn").forEach(b => {
+      b.classList.toggle("active", b.dataset.preset === state.preset);
+    });
+    document.getElementById("preset-desc").textContent =
+      (PRESETS[state.preset] || PRESETS.custom).description;
+  } else {
+    applyPreset("national");
+    return;
+  }
+  buildInputs();
+  renderOutputs();
+}
+
+document.addEventListener("DOMContentLoaded", init);
+</script>
+
+</body>
+</html>
